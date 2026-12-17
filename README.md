@@ -178,3 +178,7 @@ Full database integration and browser tests remain separate deployment checks.
 ## File organization
 
 Maintenance commands are in `scripts/`; run them from the repository root, for example `python -m scripts.check_database`. Historical diagnostics and the old deployment helper are in `archive/`. Application code, templates, static assets and migrations retain their existing locations.
+
+## Walkthrough and local checks
+
+The ticket deletion notes explain which records the deletion checks protect. See the [code walkthrough](docs/ticket-deletion.md) and [local verification guide](docs/ticket-deletion-checks.md).
