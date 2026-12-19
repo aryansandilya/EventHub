@@ -8,3 +8,9 @@ The current route also applies a role boundary. Use the tests as the source for 
 
 - [Flask routes and ticket models](../app.py)
 - [Deletion protection tests](../tests/test_ticket_deletion.py)
+
+## Find the record involved in a ticket issue
+
+Start with the event and distinguish the ticket type, the order, and the issued ticket. The organizer's ticket type defines what can be offered. An attendee's ticket records an issued item associated with a purchase and is used for their pass. A deletion test about a ticket type exercises a different record from a cancellation or pass download for a specific ticket.
+
+The [Flask models and routes](../app.py) keep those operations together. Search for `TicketType`, `Ticket`, `/my-tickets`, and `/pass/download` to see which records each control reads.
