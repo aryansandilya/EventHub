@@ -182,3 +182,9 @@ Maintenance commands are in `scripts/`; run them from the repository root, for e
 ## Walkthrough and local checks
 
 The ticket deletion notes explain which records the deletion checks protect. See the [code walkthrough](docs/ticket-deletion.md) and [local verification guide](docs/ticket-deletion-checks.md).
+
+## Inspect local database connectivity
+
+For a locally running app, open `/health` in the same browser origin you use for EventHub. The route checks the database and reports record counts along with status. Use it with disposable data when verifying that the app is connected to the intended local database. Its response includes event and venue details, so use a redacted excerpt if you share a diagnostic report.
+
+See the [Flask app](app.py) for the health response and [configuration](config.py) for the database URL settings.
