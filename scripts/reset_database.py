@@ -32,7 +32,7 @@ def reset_database():
             print("=" * 60)
             print()
             print("Next steps:")
-            print("1. Run: python create_admin_users.py")
+            print("1. Run: python -m scripts.create_user --help")
             print("2. Run: python -m scripts.init_production_db")
             print()
             

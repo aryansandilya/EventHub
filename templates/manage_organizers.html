@@ -19,7 +19,7 @@
                 <td style="font-weight:600;">{{ organizer.name }}</td>
                 <td style="color:var(--muted);">{{ organizer.email }}</td>
                 <td>
-                    <form action="{{ url_for('delete_organizer', user_id=organizer.user_id) }}" method="POST" style="display:inline;">
+                    <form action="{{ url_for('delete_organizer', user_id=organizer.user_id) }}" method="POST" style="display:inline;"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Delete this organizer and all their data?')">Delete</button>
                     </form>
                 </td>

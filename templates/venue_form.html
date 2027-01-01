@@ -9,7 +9,7 @@
 
 <div class="card" style="max-width:720px;">
     <div class="card-body">
-        <form method="POST" action="{{ form_action }}">
+        <form method="POST" action="{{ form_action }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="form-group">
                 <label for="name">Venue Name *</label>
                 <input type="text" class="form-control" id="name" name="name" value="{{ venue.name if venue else '' }}" placeholder="e.g. Downtown Conference Hall" required>

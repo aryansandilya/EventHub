@@ -54,7 +54,7 @@ function doCheckin(token) {
     var btn = document.getElementById('checkinBtn');
     btn.disabled = true;
     btn.textContent = 'Processing...';
-    fetch('/checkin/' + token, {method:'POST', headers:{'Content-Type':'application/json'}})
+    fetch('/checkin/' + token, {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':'{{ csrf_token() }}'}})
     .then(function(r){ return r.json(); })
     .then(function(d) {
         if (d.status === 'success' || d.status === 'already') {

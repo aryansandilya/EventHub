@@ -194,7 +194,7 @@ function manualCheckin() {
 }
 
 function processCheckin(token) {
-    fetch('/checkin/' + token, { method: 'POST', headers: {'Content-Type':'application/json'} })
+    fetch('/checkin/' + token, { method: 'POST', headers: {'Content-Type':'application/json','X-CSRFToken':'{{ csrf_token() }}'} })
     .then(function(r){ return r.json(); })
     .then(function(d) { showResult(d); })
     .catch(function() { showResult({status:'error', message:'Network error'}); });

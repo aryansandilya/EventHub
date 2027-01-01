@@ -74,7 +74,7 @@ def check_database():
             
             if user_count == 0:
                 print("⚠️  WARNING: No users found!")
-                print("   → Run: python create_admin_users.py")
+                print("   → Run: python -m scripts.create_user --help")
                 print()
             else:
                 print(f"✅ {user_count} user(s) found")

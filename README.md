@@ -5,24 +5,32 @@
 [![Flask](https://img.shields.io/badge/Flask-3.0+-black?style=for-the-badge&logo=flask)](https://flask.palletsprojects.com/)
 [![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
 
-Live deployment links are unavailable as checked on 1 December 2026. Use the local setup instructions below.
+There is no live deployment at the moment. Use the local setup below.
 
-## ✨ Key Highlights
+## ⚙️ Local setup
 
-- 🚀 **Deployment configuration** - Render configuration is included; provision and verify your own live instance before sharing it.
-- 🔒 **Secure** - Bcrypt password hashing, CSRF protection
-- 📱 **Responsive** - Mobile-friendly design
-- ⚡ **Fast** - Optimized database queries with eager loading
-- 🎨 **Modern UI** - Clean and intuitive interface
-- 🔧 **Maintainable** - Well-structured codebase with comprehensive error handling
+```bash
+git clone https://github.com/aryansandilya/EventHub.git
+cd EventHub
+python -m venv .venv
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env           # then set SECRET_KEY
+
+python -m scripts.init_production_db    # tables, sample venues and one event
+python -m scripts.create_user --role administrator --name "Your Name" --email you@example.com
+python app.py
+```
+
+Open http://localhost:5000. Public signup creates attendee accounts only. Add organizers and administrators with `scripts.create_user`. There are no default passwords.
 
 ## 🚀 Features
 
 ### For Attendees 👥
 - 🎫 **Browse Events** - Discover upcoming events with detailed information
-- 💳 **Book Tickets** - Multiple payment options (Credit Card, PayPal, UPI)
+- 💳 **Book Tickets** - Stock is checked and reduced at booking. Payment is simulated and no money is charged
 - 📱 **Digital Pass** - QR code-based tickets with downloadable passes
-- 🔔 **Reminders** - Set email/SMS reminders for events
+- 🔔 **Reminders** - Save reminders for booked events. They are listed in the app, and no email or SMS is sent
 - ✅ **Manage Tickets** - View, download, and cancel tickets easily
 - 🎟️ **Ticket Types** - Choose from General, VIP, and other ticket categories
 
@@ -31,15 +39,13 @@ Live deployment links are unavailable as checked on 1 December 2026. Use the loc
 - 🏢 **Venue Management** - Add and manage event venues
 - 🎤 **Speaker Management** - Assign speakers to events
 - 🎟️ **Ticket Configuration** - Set ticket types, prices, and quantities
-- 📊 **Dashboard** - Real-time analytics and ticket tracking
+- 📊 **Dashboard** - Events, venues, speakers, orders and tickets in one place
 - ✓ **QR Scanner** - Verify and check-in attendees with QR codes
-- 🤖 **AI Event Planner** - Smart event planning with budget breakdown
+- 🗓️ **Event Planner** - Budget split, timeline and venue ideas from fixed rules
 
 ### For Administrators 🔐
-- 👥 **User Management** - Full system access and control
-- 🔐 **Organizer Management** - Add, edit, and remove organizers
-- 📈 **System Analytics** - System-wide statistics and insights
-- 🛡️ **Security** - Monitor and manage platform security
+- 👥 **Organizer Management** - View and remove organizers
+- 🛡️ **Ticket types** - Delete ticket types that have no issued tickets
 
 ## 🛠️ Tech Stack
 
@@ -56,48 +62,22 @@ Live deployment links are unavailable as checked on 1 December 2026. Use the loc
 - HTML5, CSS3, JavaScript
 - Responsive Design
 - Modern UI/UX
-- Real-time form validation
+- Form validation in the browser
 
-**Deployment & DevOps:**
-- Gunicorn (WSGI Server)
-- Render (Cloud Platform)
-- Git (Version Control)
-- Automated CI/CD Pipeline
-
-**Key Features:**
-- ✅ Eager loading for optimized database queries
-- ✅ Comprehensive error handling
-- ✅ Production logging with rotating file handler
-- ✅ Health check endpoint for monitoring
-- ✅ Global error handlers (500, 404)
+**Security and quality:**
+- CSRF tokens on every form and check-in request (Flask-WTF)
+- Roles are set on the server, never from a form
+- Tests run on every push with GitHub Actions
 
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-000000?style=flat-square&logo=flask&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)
 ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-D71F00?style=flat-square&logo=sqlalchemy&logoColor=white)
 ![Gunicorn](https://img.shields.io/badge/Gunicorn-499848?style=flat-square&logo=gunicorn&logoColor=white)
-![Render](https://img.shields.io/badge/Render-46E3B7?style=flat-square&logo=render&logoColor=white)
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat-square&logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat-square&logo=css3&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
 
-
-
-## 👤 Demo Accounts
-
-After running `create_admin_users.py`, you can login with these accounts:
-
-| Role | Email | Password | Access Level |
-|------|-------|----------|--------------|
-| 👑 Administrator | admin@eventhub.com | Admin@123 | Full system access |
-| 🎪 Organizer 1 | organizer1@eventhub.com | Org1@123 | Event management |
-| 🎪 Organizer 2 | organizer2@eventhub.com | Org2@123 | Event management |
-
-**Note:** Change these passwords in production!
-
-## 🌐 Deployment
-
-The application is production-ready and deployed on Render with optimized performance and error handling.
 
 
 ## 📊 Database Schema
@@ -158,8 +138,8 @@ The application is production-ready and deployed on Render with optimized perfor
 
 **Made with ❤️ by Aryan Sandilya**
 
-[![GitHub followers](https://img.shields.io/github/followers/aryan45sandilya?style=social)](https://github.com/aryan45sandilya)
-[![GitHub stars](https://img.shields.io/github/stars/aryan45sandilya/EventHub?style=social)](https://github.com/aryan45sandilya/EventHub)
+[![GitHub followers](https://img.shields.io/github/followers/aryansandilya?style=social)](https://github.com/aryansandilya)
+[![GitHub stars](https://img.shields.io/github/stars/aryansandilya/EventHub?style=social)](https://github.com/aryansandilya/EventHub)
 
 </div>
 
@@ -171,9 +151,8 @@ to delete a type with associated tickets return HTTP 409. Organizers can continu
 managing ticket sales but cannot delete unscoped ticket types. Per-organizer event
 ownership requires a database migration before it can be safely enabled.
 
-Run `python -m unittest discover -s tests -v`. These checks execute the actual
-deletion route body with database doubles; they do not connect to the hosted database.
-Full database integration and browser tests remain separate deployment checks.
+Run `python -m unittest discover -s tests -v`. The suite starts the real app with a
+temporary SQLite database and covers signup roles, CSRF, booking, check-in and cancellation.
 
 ## File organization
 
@@ -183,8 +162,6 @@ Maintenance commands are in `scripts/`; run them from the repository root, for e
 
 The ticket deletion notes explain which records the deletion checks protect. See the [code walkthrough](docs/ticket-deletion.md) and [local verification guide](docs/ticket-deletion-checks.md).
 
-## Inspect local database connectivity
+## Health check
 
-For a locally running app, open `/health` in the same browser origin you use for EventHub. The route checks the database and reports record counts along with status. Use it with disposable data when verifying that the app is connected to the intended local database. Its response includes event and venue details, so use a redacted excerpt if you share a diagnostic report.
-
-See the [Flask app](app.py) for the health response and [configuration](config.py) for the database URL settings.
+`GET /health` checks the database connection and returns only its status.

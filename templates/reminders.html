@@ -17,7 +17,7 @@
         <div class="card-header"><h2 style="font-size:1rem;">➕ Set New Reminder</h2></div>
         <div class="card-body">
             {% if events %}
-            <form method="POST" action="{{ url_for('add_reminder') }}">
+            <form method="POST" action="{{ url_for('add_reminder') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-group">
                     <label>Event</label>
                     <select class="form-control" name="event_id" required>
@@ -87,7 +87,7 @@
                         In {{ ((r.remind_at - now).days) }}d
                     </span>
                     {% endif %}
-                    <form method="POST" action="{{ url_for('delete_reminder', reminder_id=r.reminder_id) }}" style="display:inline;">
+                    <form method="POST" action="{{ url_for('delete_reminder', reminder_id=r.reminder_id) }}" style="display:inline;"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this reminder?')">✕</button>
                     </form>
                 </div>

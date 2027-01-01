@@ -1,4 +1,5 @@
 import os
+import secrets
 from flask import Flask, render_template, request, redirect, url_for, flash, session, abort
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.exc import IntegrityError
@@ -8,13 +9,20 @@ from functools import wraps
 from typing import List
 import datetime
 from flask_migrate import Migrate
+from flask_wtf.csrf import CSRFProtect
 
 # Load environment variables
 load_dotenv()
 
 # Initialize Flask app
 app = Flask(__name__)
-app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'default_secret_key')
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY')
+if not app.config['SECRET_KEY']:
+    # A published default would let anyone forge a login session.
+    print('WARNING: SECRET_KEY is not set. Using a random value, so logins end when the app restarts.')
+    app.config['SECRET_KEY'] = secrets.token_hex(32)
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+csrf = CSRFProtect(app)
 app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get(
     'DATABASE_URL',
     'sqlite:///' + os.path.join(os.path.abspath(os.path.dirname(__file__)), 'eventhub.db')
@@ -23,8 +31,9 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
     'pool_pre_ping': True,
     'pool_recycle': 300,
-    'connect_args': {'check_same_thread': False}
 }
+if app.config['SQLALCHEMY_DATABASE_URI'].startswith('sqlite'):
+    app.config['SQLALCHEMY_ENGINE_OPTIONS']['connect_args'] = {'check_same_thread': False}
 app.config['TEMPLATES_AUTO_RELOAD'] = True
 app.jinja_env.auto_reload = True
 app.jinja_env.bytecode_cache = None
@@ -230,12 +239,12 @@ def generate_qr_image(data: str) -> str:
     return base64.b64encode(buf.getvalue()).decode('utf-8')
 
 def generate_short_code() -> str:
-    """Generate a short human-readable ticket code like EVT-A3K9."""
-    import random, string
+    """Generate a short human-readable ticket code like EVT-A3K9QW."""
+    import string
     chars = string.ascii_uppercase + string.digits
     # Remove confusing chars: 0,O,I,1,L
     chars = chars.translate(str.maketrans('', '', '0OI1L'))
-    part = ''.join(random.choices(chars, k=4))
+    part = ''.join(secrets.choice(chars) for _ in range(6))
     return f'EVT-{part}'
 
 # --- Decorators ---
@@ -287,58 +296,12 @@ def health_check():
         # Test database connection
         db.session.execute(db.text('SELECT 1'))
         
-        # Get counts
-        event_count = Event.query.count()
-        venue_count = Venue.query.count()
-        user_count = User.query.count()
-        
-        # Get actual events
-        events = Event.query.all()
-        event_list = [{'id': e.event_id, 'name': e.name, 'date': str(e.date)} for e in events]
-        
-        # Get actual venues
-        venues = Venue.query.all()
-        venue_list = [{'id': v.venue_id, 'name': v.name, 'city': v.city} for v in venues]
-        
-        return jsonify({
-            'status': 'healthy',
-            'database': 'connected',
-            'counts': {
-                'events': event_count,
-                'venues': venue_count,
-                'users': user_count
-            },
-            'events': event_list,
-            'venues': venue_list,
-            'timestamp': datetime.datetime.now().isoformat()
-        }), 200
+        return jsonify({'status': 'healthy', 'database': 'connected'}), 200
     except Exception as e:
         app.logger.error(f"Health check failed: {str(e)}")
-        return jsonify({
-            'status': 'unhealthy',
-            'error': str(e),
-            'timestamp': datetime.datetime.now().isoformat()
-        }), 500
+        return jsonify({'status': 'unhealthy'}), 500
 
-@app.route('/debug/dashboard')
-@organizer_required
-def debug_dashboard():
-    """Debug endpoint to check dashboard data."""
-    from flask import jsonify
-    try:
-        events = Event.query.order_by(Event.date.asc()).all()
-        venues = Venue.query.all()
-        
-        return jsonify({
-            'events_count': len(events),
-            'venues_count': len(venues),
-            'events': [{'id': e.event_id, 'name': e.name, 'date': str(e.date), 'venue_id': e.location_id} for e in events],
-            'venues': [{'id': v.venue_id, 'name': v.name} for v in venues]
-        })
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
-
-@app.route('/admin/init-database', methods=['GET', 'POST'])
+@app.route('/admin/init-database', methods=['POST'])
 @login_required(role="administrator")
 def init_database():
     """Initialize database with sample data - Admin only"""
@@ -440,7 +403,7 @@ def login():
 
 @app.route('/signup', methods=['GET', 'POST'])
 def signup():
-    """Handles user registration."""
+    """Creates an attendee account. Organizers and administrators are added with scripts/create_user.py."""
     if 'user_id' in session:
         return redirect(url_for('index')) # Already logged in
 
@@ -449,7 +412,6 @@ def signup():
         email = request.form['email']
         password = request.form['password']
         confirm_password = request.form['confirm_password']
-        user_type = request.form['user_type']
 
         if password != confirm_password:
             flash('Passwords do not match.', 'danger')
@@ -457,7 +419,7 @@ def signup():
 
         hashed_pw = hash_password(password)
 
-        new_user = User(name=name, email=email, password=hashed_pw, user_type=user_type)
+        new_user = User(name=name, email=email, password=hashed_pw, user_type='attendee')
 
         try:
             db.session.add(new_user)
@@ -513,14 +475,6 @@ def dashboard():
                                orders=orders)
     except Exception as e:
         app.logger.error(f"Dashboard error: {str(e)}", exc_info=True)
-        return render_template('dashboard.html',
-                               events=[],
-                               venues=[],
-                               speakers=[],
-                               tickets=[],
-                               orders=[])
-        app.logger.error(f"Dashboard error: {str(e)}", exc_info=True)
-        flash('An error occurred while loading the dashboard. Please try again.', 'danger')
         return render_template('dashboard.html',
                                events=[],
                                venues=[],
@@ -1069,22 +1023,11 @@ def delete_organizer(user_id):
         return redirect(url_for('manage_organizers'))
     
     try:
-        # Delete associated events and tickets
-        events = Event.query.filter_by(organizer_id=user_id).all()
-        for event in events:
-            # Delete associated tickets
-            Ticket.query.filter_by(event_id=event.event_id).delete()
-            # Delete ticket types
-            TicketType.query.filter_by(event_id=event.event_id).delete()
-            # Delete speakers
-            Speaker.query.filter_by(event_id=event.event_id).delete()
-            # Delete the event
-            db.session.delete(event)
-        
+        # Events have no owner column, so an organizer's events stay in place
         # Delete the organizer
         db.session.delete(organizer)
         db.session.commit()
-        flash('Organizer and all associated data deleted successfully.', 'success')
+        flash('Organizer deleted. Their events were kept.', 'success')
     except Exception as e:
         db.session.rollback()
         flash(f'Error deleting organizer: {str(e)}', 'danger')
@@ -1156,11 +1099,15 @@ def download_pass(ticket_id):
         LAVENDER= (167, 139, 250)
         PINK    = (236,  72, 153)
 
-        # ── Fonts (absolute paths — fast, no search) ──
-        BASE = 'C:/Windows/Fonts/'
+        # ── Fonts: Windows first, then common Linux names, then Pillow's own ──
+        FALLBACK = {'arialbd.ttf': 'DejaVuSans-Bold.ttf', 'arial.ttf': 'DejaVuSans.ttf', 'consola.ttf': 'DejaVuSansMono.ttf'}
         def fnt(name, size):
-            try:    return ImageFont.truetype(BASE + name, size)
-            except: return ImageFont.load_default()
+            for candidate in ('C:/Windows/Fonts/' + name, FALLBACK[name]):
+                try:
+                    return ImageFont.truetype(candidate, size)
+                except OSError:
+                    continue
+            return ImageFont.load_default(size)
 
         f_title  = fnt('arialbd.ttf', 36)
         f_med    = fnt('arial.ttf',   24)
@@ -1338,7 +1285,7 @@ def qr_scanner():
     return render_template('qr_scanner.html', events=events)
 
 
-# ── AI Event Planner ──
+# ── Event planner (fixed budget shares and templates) ──
 @app.route('/ai-planner', methods=['GET', 'POST'])
 @login_required(role="organizer")
 def ai_planner():
@@ -1468,7 +1415,7 @@ def delete_reminder(reminder_id):
     return redirect(url_for('reminders'))
 
 
-# ── AI Chat API ──
+# ── Help bot (keyword rules) ──
 @app.route('/api/chat', methods=['POST'])
 def ai_chat():
     from flask import jsonify
@@ -1478,14 +1425,14 @@ def ai_chat():
     # Smart rule-based responses
     responses = {
         ('book', 'ticket', 'how to book'): "To book a ticket: Browse Events → click an event → choose ticket type → click Book Now → select payment method → confirm! 🎟️",
-        ('cancel', 'refund'): "You can cancel tickets from My Tickets page. Click Cancel next to any ticket. Refunds are processed within 5-7 business days. 💳",
-        ('payment', 'pay', 'upi', 'card', 'paypal'): "We accept Credit/Debit Cards, PayPal, and UPI/Net Banking (GPay, PhonePe, BHIM). All payments are 100% secure. 🔒",
-        ('organizer', 'create event', 'host'): "Sign up as an Organizer to create events! Go to Dashboard → Create New Event. You can add venues, speakers, and ticket types. 🎪",
+        ('cancel', 'refund'): "You can cancel tickets from My Tickets page. Click Cancel next to any ticket. Payments here are simulated, so there is nothing to refund. 💳",
+        ('payment', 'pay', 'upi', 'card', 'paypal'): "Payments in this demo are simulated. Pick any method and no money is charged. 🔒",
+        ('organizer', 'create event', 'host'): "An administrator adds organizer accounts. Organizers can go to Dashboard → Create New Event. You can add venues, speakers, and ticket types. 🎪",
         ('venue', 'location', 'place'): "Venues are managed by organizers. Each event shows its venue details including address, city, and capacity. 📍",
         ('speaker', 'speakers'): "Speakers are added by organizers per event. Check the event details page to see all speakers and their bios. 🎤",
-        ('reminder', 'notify', 'alert'): "Set reminders for your booked events from the Reminders page! Choose email or SMS and pick your preferred time. ⏰",
-        ('ai planner', 'plan event', 'planning'): "Use our AI Event Planner (organizers only) to get venue suggestions, cost breakdown, and timeline for your event! 🤖",
-        ('hello', 'hi', 'hey', 'hii'): "Hey there! 👋 I'm EventHub's AI assistant. Ask me anything about booking tickets, creating events, payments, or planning! 🎉",
+        ('reminder', 'notify', 'alert'): "Save reminders for your booked events on the Reminders page. They are listed there, and no email or SMS is sent yet. ⏰",
+        ('planner', 'plan event', 'planning'): "Use the Event Planner (organizers only) to get venue suggestions, cost breakdown, and timeline for your event! 🤖",
+        ('hello', 'hi', 'hey', 'hii'): "Hey there! 👋 I'm EventHub's help bot. Ask me anything about booking tickets, creating events, payments, or planning! 🎉",
         ('help', 'support', 'assist'): "I can help with: booking tickets, cancellations, payments, creating events, venue info, reminders, and event planning! What do you need? 🙋",
         ('price', 'cost', 'fee', 'charge'): "Ticket prices vary by event and type (General, VIP, etc.). Check the event details page for exact pricing. 💰",
         ('thank', 'thanks', 'great', 'awesome'): "You're welcome! Happy to help. Enjoy your event! 🎊",
@@ -1511,7 +1458,7 @@ if __name__ == '__main__':
     with app.app_context():
         # Create database tables if they don't exist
         db.create_all()
-    app.run(debug=True)
+    app.run(debug=os.environ.get('FLASK_DEBUG') == '1')
 
 # For Vercel
 app = app
